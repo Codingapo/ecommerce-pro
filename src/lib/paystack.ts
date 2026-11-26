@@ -24,6 +24,7 @@ async function paystack(path: string, body?: unknown) {
     throw new Error("Payment provider request failed.");
   return result.data;
 }
+
 export async function initializePayment(order: {
   reference: string;
   email: string;
@@ -40,16 +41,20 @@ export async function initializePayment(order: {
         currency: order.currency,
         reference: order.reference,
         callback_url: `${siteUrl()}/checkout/return`,
+        channels: ["card", "qr", "eft", "mobile_money", "bank_transfer", "ussd"],
         metadata: { order_id: order.id },
       }),
     );
+
   const url = new URL(data.authorization_url);
+
   if (
     url.protocol !== "https:" ||
     url.hostname !== "checkout.paystack.com" ||
     data.reference !== order.reference
   )
     throw new Error("Unexpected payment URL.");
+
   return data.authorization_url;
 }
 export const verifyPayment = async (reference: string) =>
