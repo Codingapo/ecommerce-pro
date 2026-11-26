@@ -33,7 +33,10 @@ export async function initializePayment(order: {
   id: string;
 }) {
   const data = z
-    .object({ authorization_url: z.url(), reference: z.string() })
+    .object({
+      authorization_url: z.url(),
+      reference: z.string(),
+    })
     .parse(
       await paystack("/transaction/initialize", {
         email: order.email,
@@ -41,7 +44,6 @@ export async function initializePayment(order: {
         currency: order.currency,
         reference: order.reference,
         callback_url: `${siteUrl()}/checkout/return`,
-        channels: ["card", "qr", "eft", "mobile_money", "bank_transfer", "ussd"],
         metadata: { order_id: order.id },
       }),
     );
@@ -52,11 +54,14 @@ export async function initializePayment(order: {
     url.protocol !== "https:" ||
     url.hostname !== "checkout.paystack.com" ||
     data.reference !== order.reference
-  )
+  ) {
     throw new Error("Unexpected payment URL.");
+  }
 
   return data.authorization_url;
 }
+
+
 export const verifyPayment = async (reference: string) =>
   verifiedSchema.parse(
     await paystack(`/transaction/verify/${encodeURIComponent(reference)}`),
